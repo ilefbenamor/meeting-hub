@@ -1,0 +1,20 @@
+# Environnement virtuel
+venv/
+env/
+.env
+
+# Base de données
+db.sqlite3
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Fichiers de configuration IDE
+.vscode/
+.idea/
+
+# Fichiers de médias (si tu en as)
+media/
+chroma_db/
+*.pdf
