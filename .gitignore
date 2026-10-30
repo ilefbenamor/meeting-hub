@@ -1,20 +1,37 @@
-# Environnement virtuel
+# Python
 venv/
-env/
-.env
-
-# Base de données
-db.sqlite3
-
-# Cache Python
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 
-# Fichiers de configuration IDE
+# Secrets
+.env
+!.env.example
+
+# Django
+db.sqlite3
+*.sqlite3
+*.log
+staticfiles/
+backend/media/
+
+# Données générées
+chroma_db/
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend (React)
+node_modules/
+dist/
+frontend/.env
+
+# Éditeurs et système
 .vscode/
 .idea/
-
-# Fichiers de médias (si tu en as)
-media/
-chroma_db/
-*.pdf
+.DS_Store
+Thumbs.db
+.*pdf

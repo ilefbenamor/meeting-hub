@@ -8,6 +8,7 @@ import os                                  # AJOUT
 from pathlib import Path
 
 from dotenv import load_dotenv             # AJOUT
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,8 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env")
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-pyum28w--r#a8be4p!0_9feqner1gtuoz(thujma8sc*s=1d#9'
-
+SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     'corsheaders',
     'meetings',
     'agents',
+    'accounts',
+    'rest_framework_simplejwt',
 ]
 
 MIDDLEWARE = [
@@ -133,3 +135,20 @@ CORS_ALLOWED_ORIGINS = ['http://localhost:5173']
 # Transcription (étape 3)
 TRANSCRIBER = 'dummy'              # passe à 'whisper_local' pour le vrai moteur
 WHISPER_MODEL_SIZE = 'base'
+
+
+AUTH_USER_MODEL = 'accounts.User'
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+}
