@@ -116,11 +116,28 @@ STATIC_URL = 'static/'
 
 
 # Email
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Email
+if os.getenv('EMAIL_MODE') == 'smtp':
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': os.getenv('EMAIL_HOST', 'smtp.gmail.com'),
+                'port': int(os.getenv('EMAIL_PORT', '587')),
+                'use_tls': True,
+                'username': os.getenv('EMAIL_USER'),
+                'password': os.getenv('EMAIL_PASSWORD'),
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Meeting Copilot <no-reply@meetingcopilot.local>')
 
 
 # ---------------- AJOUTS À LA FIN ----------------

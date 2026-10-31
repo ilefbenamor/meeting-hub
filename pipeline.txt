@@ -1,0 +1,11 @@
+Organisateur crée la réunion (titre, date, ordre du jour, emails des participants)
+        ↓
+Emails d'invitation (lien de visio + fichier calendrier .ics)
+        ↓
+La réunion a lieu (visio) et est enregistrée
+        ↓
+L'organisateur téléverse l'enregistrement
+        ↓
+Transcription → agents → tâches et rappels envoyés par email aux participants
+
+(Une visio multi-participants avec enregistrement (WebRTC) prend des semaines. Je te conseille que l’app génère un lien Jitsi Meet (https://meet.jit.si/<nom-de-salle-unique>) : c’est gratuit, sans clé d’API ni compte, et le lien se met simplement dans l’email d’invitation. L’enregistrement se fait avec l’outil de ton choix (OBS, enregistreur d’écran, Teams ou Zoom), puis tu le téléverses.)
