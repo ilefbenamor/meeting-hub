@@ -147,7 +147,13 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # React (Vite) pourra appeler l'API
-CORS_ALLOWED_ORIGINS = ['http://localhost:5173']
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+
+# Google OAuth (Requis pour la validation du token)
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
 # Transcription (étape 3)
 TRANSCRIBER = 'dummy'              # passe à 'whisper_local' pour le vrai moteur
