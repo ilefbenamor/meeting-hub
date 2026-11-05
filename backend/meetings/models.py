@@ -54,3 +54,37 @@ class Meeting(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.organizer.email} ({self.status})"
+
+class Transcript(models.Model):
+    """
+    Exigence Section 3.2 et 4.3 :
+    Stocke le résultat de la transcription Whisper horodatée.
+    """
+    meeting = models.OneToOneField(
+        Meeting, 
+        on_delete=models.CASCADE, 
+        related_name='transcript'
+    )
+    raw_text = models.TextField(verbose_name="Texte brut complet")
+    language = models.CharField(max_length=10, default="fr", verbose_name="Langue détectée")
+    
+    # Format des segments : [{"start": "00:00:02", "end": "00:00:14", "text": "Bonjour à tous..."}]
+    segments = models.JSONField(default=list, verbose_name="Segments horodatés")
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Transcription de {self.meeting.title} ({self.language})"
+
+    @property
+    def formatted_text(self):
+        """
+        Génère une vue lisible avec l'horodatage [HH:MM:SS] devant chaque segment,
+        conforme à l'exigence 3.2 du cahier des charges.
+        """
+        lines = []
+        for seg in self.segments:
+            start = seg.get('start', '00:00:00')
+            text = seg.get('text', '')
+            lines.append(f"[{start}] {text}")
+        return "\n".join(lines)

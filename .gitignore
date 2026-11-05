@@ -37,3 +37,7 @@ Thumbs.db
 .*pdf
 .*txt
 .*json
+media/
+*.m4a
+*.mp3
+*.wav
