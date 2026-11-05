@@ -40,12 +40,18 @@ class MeetingNotificationService:
         date_str = meeting.scheduled_at.strftime('%d/%m/%Y à %H:%M') if meeting.scheduled_at else "Date à confirmer"
 
         subject = f"Invitation : {meeting.title} (organisée par {organizer_name})"
+        meeting_url = f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')}/meeting/{meeting.id}"
+
+        subject = f"Invitation : {meeting.title} (organisée par {organizer_name})"
         body = (
             f"Bonjour,\n\n"
-            f"{organizer_name} vous invite à la réunion suivante :\n\n"
+            f"{organizer_name} vous invite à participer à une réunion sur Meeting Copilot :\n\n"
             f"📌 Titre : {meeting.title}\n"
             f"📅 Date : {date_str}\n\n"
-            f"Cette séance sera analysée par Meeting Copilot (compte-rendu et tâches de suivi).\n\n"
+            f"👉 Cliquez sur ce lien pour rejoindre directement la réunion :\n"
+            f"{meeting_url}\n\n"
+            f"Cette séance sera analysée par notre copilote multi-agents.\n"
+            f"Un compte-rendu avec le résumé, les décisions clés et vos tâches de suivi vous sera envoyé à l'issue de la séance.\n\n"
             f"Cordialement,\n"
             f"{organizer_name}"
         )
