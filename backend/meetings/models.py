@@ -1,3 +1,56 @@
+import uuid
+import os
 from django.db import models
+from django.conf import settings
+from django.core.exceptions import ValidationError
 
-# Create your models here.
+
+def validate_audio_extension(value):
+    """
+    Exigence Section 4.7 du cahier des charges :
+    Autoriser uniquement les formats MP3, WAV et M4A.
+    """
+    ext = os.path.splitext(value.name)[1].lower()
+    valid_extensions = ['.mp3', '.wav', '.m4a']
+    if ext not in valid_extensions:
+        raise ValidationError(f"Format non supporté ({ext}). Formats acceptés : {', '.join(valid_extensions)}")
+
+
+class Meeting(models.Model):
+    STATUS_CHOICES = [
+        ('uploaded', 'Enregistrement reçu'),
+        ('transcribing', 'Transcription en cours'),
+        ('transcribed', 'Transcrit'),
+        ('analyzed', 'Analysé par les agents'),
+        ('failed', 'Erreur de traitement'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organizer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='organized_meetings'
+    )
+    title = models.CharField(max_length=255, verbose_name="Titre de la réunion")
+    scheduled_at = models.DateTimeField(null=True, blank=True, verbose_name="Date et heure de la réunion")
+    
+    # Liste d'adresses e-mails : ["jean@gmail.com", "sarah@entreprise.com"]
+    guest_emails = models.JSONField(default=list, blank=True, verbose_name="Emails des participants")
+    
+    # Fichier audio optionnel à la création (peut être téléversé ou enregistré après)
+    audio_file = models.FileField(
+        upload_to='meetings/audio/%Y/%m/',
+        null=True,
+        blank=True,
+        validators=[validate_audio_extension]
+    )
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='uploaded')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} - {self.organizer.email} ({self.status})"

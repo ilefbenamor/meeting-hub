@@ -36,3 +36,4 @@ frontend/.env
 Thumbs.db
 .*pdf
 .*txt
+.*json
