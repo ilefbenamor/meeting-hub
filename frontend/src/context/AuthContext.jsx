@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api';
+import api from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }) => {
           const res = await api.get('auth/me/');
           setUser(res.data);
         } catch (err) {
-          console.error("Session expirée ou invalide :", err);
+          console.error("Session expirée :", err);
           logout();
         }
       }
@@ -31,14 +31,14 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
-  // Connexion Google
-  const loginWithGoogle = async (credential) => {
-    const res = await api.post('auth/google/', { credential });
+  // Connexion Google (avec le code d'autorisation comme dans UniMind)
+  const loginWithGoogleCode = async (code) => {
+    const res = await api.post('auth/google/', { code });
     saveTokensAndUser(res.data.access, res.data.refresh, res.data.user);
     return res.data;
   };
 
-  // Connexion Email / Mot de passe
+  // Connexion Email / Mot de passe classique
   const login = async (email, password) => {
     const res = await api.post('auth/login/', { email, password });
     localStorage.setItem('access_token', res.data.access);
@@ -50,10 +50,9 @@ export const AuthProvider = ({ children }) => {
     return meRes.data;
   };
 
-  // Inscription
+  // Inscription classique
   const register = async (formData) => {
     await api.post('auth/register/', formData);
-    // Connecte directement l'utilisateur après l'inscription
     return await login(formData.email, formData.password);
   };
 
@@ -65,7 +64,14 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      loading, 
+      login, 
+      register, 
+      loginWithGoogleCode, // <--- MAINTENANT LE NOM CORRESPOND PARFAITEMENT !
+      logout 
+    }}>
       {children}
     </AuthContext.Provider>
   );
