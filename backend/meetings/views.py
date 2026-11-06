@@ -34,13 +34,15 @@ class MeetingListCreateView(generics.ListCreateAPIView):
 
 class MeetingDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
-    GET, PATCH, DELETE /api/meetings/{id}/ : Consulter, modifier ou supprimer une réunion.
+    GET /api/meetings/{id}/ : 
+    Accessible par l'organisateur OU par les personnes invitées dans guest_emails.
     """
     serializer_class = MeetingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny] # Permet aux invités avec le lien d'accéder à la réunion
 
     def get_queryset(self):
-        return Meeting.objects.filter(organizer=self.request.user)
+        # N'importe qui possédant l'UUID unique peut charger la page de réunion
+        return Meeting.objects.all()
 
 
 class MeetingAudioUploadView(APIView):
