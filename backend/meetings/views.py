@@ -1,15 +1,13 @@
-from django.shortcuts import render
-
-# Create your views here.
 from rest_framework import generics, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.shortcuts import get_object_or_404
-from .models import Meeting
+
+from agents.analyst import AnalystAgent
+from .models import Meeting, Transcript
 from .serializers import MeetingSerializer, MeetingAudioUploadSerializer
 from .services import MeetingNotificationService
-from .models import Meeting, Transcript
 from .transcription.factory import TranscriberFactory
 
 
@@ -23,34 +21,28 @@ class MeetingListCreateView(generics.ListCreateAPIView):
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_queryset(self):
-        # Isolation des données : chaque utilisateur ne voit que ses réunions
         return Meeting.objects.filter(organizer=self.request.user)
 
     def perform_create(self, serializer):
-        # 1. Associer automatiquement l'organisateur connecté
         meeting = serializer.save(organizer=self.request.user)
-        
-        # 2. Déclencher le service d'envoi d'invitations
         MeetingNotificationService.send_invitations(meeting)
 
 
 class MeetingDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
-    GET /api/meetings/{id}/ : 
-    Accessible par l'organisateur OU par les personnes invitées dans guest_emails.
+    GET /api/meetings/{id}/ : Accessible avec l'UUID unique de la réunion.
     """
     serializer_class = MeetingSerializer
-    permission_classes = [permissions.AllowAny] # Permet aux invités avec le lien d'accéder à la réunion
+    permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        # N'importe qui possédant l'UUID unique peut charger la page de réunion
         return Meeting.objects.all()
 
 
 class MeetingAudioUploadView(APIView):
     """
     POST /api/meetings/{id}/upload-audio/ :
-    Permet d'ajouter ou de remplacer l'enregistrement audio (upload ou direct micro).
+    Rattache le fichier audio à la réunion.
     """
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
@@ -68,10 +60,11 @@ class MeetingAudioUploadView(APIView):
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
 class MeetingProcessView(APIView):
     """
     POST /api/meetings/{id}/process/
-    Lance la transcription Whisper et enregistre le résultat dans Transcript.
+    Lance la transcription Whisper PUIS l'analyse automatique par l'Agent Analyste.
     """
     permission_classes = [permissions.IsAuthenticated]
 
@@ -83,18 +76,19 @@ class MeetingProcessView(APIView):
         meeting.save(update_fields=['status'])
 
         try:
-            # 2. Appel de la Factory pour obtenir Whisper
+            # 2. Transcription via Whisper (Patron Strategy & Factory)
             transcriber = TranscriberFactory.get_transcriber()
-            
-            # Récupération du chemin du fichier audio uploadé
             audio_path = meeting.audio_file.path if meeting.audio_file else None
+            
             if not audio_path:
-                return Response({"error": "Aucun fichier audio n'a été rattaché à cette réunion."}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": "Aucun fichier audio n'a été rattaché à cette réunion."}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-            # 3. Exécution de Whisper
             result = transcriber.transcribe(audio_path)
 
-            # 4. Sauvegarde dans PostgreSQL
+            # 3. Sauvegarde de la transcription dans PostgreSQL
             transcript, _ = Transcript.objects.update_or_create(
                 meeting=meeting,
                 defaults={
@@ -104,12 +98,16 @@ class MeetingProcessView(APIView):
                 }
             )
 
-            # 5. Statut transcrit avec succès
-            meeting.status = 'transcribed'
+            # 4. Exécution de l'Agent Analyste (Résumé, Décisions, Points clés)
+            analyst = AnalystAgent()
+            analyst.run(meeting)
+
+            # 5. La réunion est maintenant complètement analysée !
+            meeting.status = 'analyzed'
             meeting.save(update_fields=['status'])
 
             return Response({
-                "message": "Transcription terminée avec succès.",
+                "message": "Transcription et analyse par l'Agent Analyste terminées avec succès.",
                 "meeting": MeetingSerializer(meeting).data
             }, status=status.HTTP_200_OK)
 
@@ -117,6 +115,6 @@ class MeetingProcessView(APIView):
             meeting.status = 'failed'
             meeting.save(update_fields=['status'])
             return Response(
-                {"error": f"Erreur lors de la transcription : {str(e)}"},
+                {"error": f"Erreur lors du traitement : {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )

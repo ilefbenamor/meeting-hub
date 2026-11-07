@@ -19,6 +19,8 @@ class MeetingSerializer(serializers.ModelSerializer):
             'status',
             'status_display',
             'organizer_email',
+            'transcript', 
+            'summary', 'key_points', 'decisions',
             'created_at',
             'updated_at',
         ]
@@ -61,3 +63,4 @@ class MeetingAudioUploadSerializer(serializers.ModelSerializer):
         if value.size > max_size_mb * 1024 * 1024:
             raise serializers.ValidationError(f"Le fichier audio ne doit pas dépasser {max_size_mb} Mo.")
         return value
+

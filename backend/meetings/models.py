@@ -44,7 +44,9 @@ class Meeting(models.Model):
         blank=True,
         validators=[validate_audio_extension]
     )
-
+    summary = models.TextField(null=True, blank=True, verbose_name="Résumé global")
+    key_points = models.JSONField(default=list, blank=True, verbose_name="Points clés")
+    decisions = models.JSONField(default=list, blank=True, verbose_name="Décisions prises")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='uploaded')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
