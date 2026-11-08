@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import api from '../../services/api';
 
-export default function MeetingCard({ meeting, onJoin, onRefresh }) {
+export default function MeetingCard({ meeting, onJoin, onRefresh, onViewDetails }) {
   const [processing, setProcessing] = useState(false);
 
   const getStatusBadge = (status) => {
@@ -59,7 +59,15 @@ export default function MeetingCard({ meeting, onJoin, onRefresh }) {
 
       <div className="meeting-card-actions">
         <button className="btn-action-primary" onClick={() => onJoin(meeting.id)}>
-          🎥 Rejoindre la visio
+          🎥 Visio
+        </button>
+
+        <button 
+          className="btn-action-primary" 
+          style={{ background: 'rgba(6, 182, 212, 0.15)', borderColor: '#06b6d4', color: '#67e8f9' }}
+          onClick={() => onViewDetails(meeting.id)}
+        >
+          📊 Analyse IA
         </button>
 
         {meeting.status === 'uploaded' && (
@@ -68,7 +76,7 @@ export default function MeetingCard({ meeting, onJoin, onRefresh }) {
             onClick={handleLaunchProcess}
             disabled={processing}
           >
-            {processing ? "Transcription..." : "⚡ Transcrire (Whisper)"}
+            {processing ? "..." : "⚡ Whisper"}
           </button>
         )}
 

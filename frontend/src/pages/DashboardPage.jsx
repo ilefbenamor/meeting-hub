@@ -6,7 +6,7 @@ import CreateMeetingModal from '../components/dashboard/CreateMeetingModal';
 import api from '../services/api';
 import '../styles/dashboard.css';
 
-export default function DashboardPage({ onJoinMeeting }) {
+export default function DashboardPage({ onJoinMeeting, onViewDetails }) {
   const [meetings, setMeetings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -74,6 +74,7 @@ export default function DashboardPage({ onJoinMeeting }) {
                   meeting={m} 
                   onJoin={onJoinMeeting} 
                   onRefresh={fetchMeetings} 
+                  onViewDetails={onViewDetails} // <--- AJOUTE CETTE LIGNE
                 />
               ))}
             </div>

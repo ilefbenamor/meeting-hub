@@ -4,11 +4,12 @@ import { useAuth } from './context/AuthContext';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
 import MeetingRoomPage from './pages/MeetingRoomPage';
+import MeetingDetailPage from './pages/MeetingDetailPage';
 
 export default function App() {
   const { user, loading } = useAuth();
   const [activeMeetingId, setActiveMeetingId] = useState(null);
-
+  const [viewingDetailId, setViewingDetailId] = useState(null);
   // Détecte si l'URL contient /meeting/<UUID> dès le chargement (depuis un e-mail)
   useEffect(() => {
     const path = window.location.pathname;
@@ -41,7 +42,11 @@ export default function App() {
 
   // 2. Si l'utilisateur est connecté -> Dashboard complet avec stats et réunions
   if (user) {
-    return <DashboardPage onJoinMeeting={(id) => setActiveMeetingId(id)} />;
+    return(
+       <DashboardPage 
+        onJoinMeeting={(id) => setActiveMeetingId(id)}
+        onViewDetails={(id) => setViewingDetailId(id)}
+     />);
   }
 
   // 3. Sinon -> Page d'authentification
