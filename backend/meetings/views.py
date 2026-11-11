@@ -5,6 +5,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.shortcuts import get_object_or_404
 
 from agents.analyst import AnalystAgent
+from agents.task_agent import TaskAgent
 from .models import Meeting, Transcript
 from .serializers import MeetingSerializer, MeetingAudioUploadSerializer
 from .services import MeetingNotificationService
@@ -64,7 +65,7 @@ class MeetingAudioUploadView(APIView):
 class MeetingProcessView(APIView):
     """
     POST /api/meetings/{id}/process/
-    Lance la transcription Whisper PUIS l'analyse automatique par l'Agent Analyste.
+    Lance Whisper PUIS les agents IA (Analyste + Tâches).
     """
     permission_classes = [permissions.IsAuthenticated]
 
@@ -76,7 +77,7 @@ class MeetingProcessView(APIView):
         meeting.save(update_fields=['status'])
 
         try:
-            # 2. Transcription via Whisper (Patron Strategy & Factory)
+            # 2. Transcription via Whisper (Strategy & Factory)
             transcriber = TranscriberFactory.get_transcriber()
             audio_path = meeting.audio_file.path if meeting.audio_file else None
             
@@ -98,16 +99,21 @@ class MeetingProcessView(APIView):
                 }
             )
 
-            # 4. Exécution de l'Agent Analyste (Résumé, Décisions, Points clés)
+            # 4. Exécution des Agents IA
+            # A. Agent Analyste (Résumé, Décisions, Points clés)
             analyst = AnalystAgent()
             analyst.run(meeting)
+
+            # B. Agent Tâches (Actions concrètes, Questions en suspens)
+            task_agent = TaskAgent()
+            task_agent.run(meeting)
 
             # 5. La réunion est maintenant complètement analysée !
             meeting.status = 'analyzed'
             meeting.save(update_fields=['status'])
 
             return Response({
-                "message": "Transcription et analyse par l'Agent Analyste terminées avec succès.",
+                "message": "Transcription et analyse par les Agents IA terminées avec succès.",
                 "meeting": MeetingSerializer(meeting).data
             }, status=status.HTTP_200_OK)
 

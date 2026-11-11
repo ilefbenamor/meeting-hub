@@ -2,11 +2,14 @@ from rest_framework import serializers
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import Meeting
+from agents.serializers import ActionItemSerializer, QuestionSerializer
 
 
 class MeetingSerializer(serializers.ModelSerializer):
     organizer_email = serializers.EmailField(source='organizer.email', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
+    action_items = ActionItemSerializer(many=True, read_only=True) # <--- AJOUT
+    questions = QuestionSerializer(many=True, read_only=True) 
 
     class Meta:
         model = Meeting
@@ -21,6 +24,7 @@ class MeetingSerializer(serializers.ModelSerializer):
             'organizer_email',
             'transcript', 
             'summary', 'key_points', 'decisions',
+            'action_items', 'questions',
             'created_at',
             'updated_at',
         ]
