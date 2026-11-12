@@ -323,3 +323,230 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* Layout 2 colonnes pour les tâches */
+.tasks-layout-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+}
+
+.section-subtitle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-subtitle-row h3 {
+  font-size: 1.15rem;
+  color: white;
+}
+
+.human-loop-pill {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid #6366f1;
+  color: #a5b4fc;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+/* Carte de tâche individuelle */
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.task-card {
+  background: rgba(18, 24, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: all 0.2s;
+}
+
+.task-card.priority-high { border-left: 4px solid #ef4444; }
+.task-card.priority-medium { border-left: 4px solid #f59e0b; }
+.task-card.priority-low { border-left: 4px solid #3b82f6; }
+
+.task-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.priority-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.priority-tag.high { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+.priority-tag.medium { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+.priority-tag.low { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+
+.status-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.status-tag.draft { color: #f59e0b; }
+.status-tag.validated { color: #10b981; }
+
+.task-desc {
+  font-size: 1rem;
+  color: #ffffff;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.task-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding-top: 12px;
+}
+
+.task-meta {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  display: flex;
+  gap: 16px;
+}
+
+.task-meta strong {
+  color: #e2e8f0;
+}
+
+/* Bouton de validation humaine */
+.btn-validate {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid #10b981;
+  color: #34d399;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-validate:hover {
+  background: #10b981;
+  color: white;
+}
+
+/* Section Questions */
+.questions-section {
+  margin-top: 35px;
+}
+
+.questions-section h3 {
+  font-size: 1.15rem;
+  color: white;
+  margin-bottom: 14px;
+}
+
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.question-card {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(18, 24, 38, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.question-card.unanswered {
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.04);
+}
+
+.question-card.answered {
+  border-left: 3px solid #10b981;
+}
+
+.question-status-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.question-status-badge.unanswered { color: #fbbf24; }
+.question-status-badge.answered { color: #34d399; }
+
+.question-text {
+  font-size: 0.95rem;
+  color: #cbd5e1;
+  font-style: italic;
+}
+
+/* Colonne Brouillon Email */
+.email-draft-card {
+  background: rgba(18, 24, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 24px;
+  position: sticky;
+  top: 20px;
+}
+
+.email-draft-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.email-draft-header h3 {
+  font-size: 1.1rem;
+  color: white;
+}
+
+.btn-copy-email {
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid #6366f1;
+  color: #a5b4fc;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-copy-email:hover {
+  background: #6366f1;
+  color: white;
+}
+
+.email-draft-textarea {
+  width: 100%;
+  background: rgba(10, 14, 23, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #e2e8f0;
+  font-family: monospace;
+  font-size: 0.85rem;
+  padding: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.email-draft-textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+@media (max-width: 900px) {
+  .tasks-layout-grid {
+    grid-template-columns: 1fr;
+  }
+}
