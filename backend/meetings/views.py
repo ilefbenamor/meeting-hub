@@ -10,6 +10,7 @@ from .models import Meeting, Transcript
 from .serializers import MeetingSerializer, MeetingAudioUploadSerializer
 from .services import MeetingNotificationService
 from .transcription.factory import TranscriberFactory
+from agents.rag.adapter import VectorStoreAdapter
 
 
 class MeetingListCreateView(generics.ListCreateAPIView):
@@ -98,6 +99,26 @@ class MeetingProcessView(APIView):
                     "segments": result.get("segments", []),
                 }
             )
+            transcript, _ = Transcript.objects.update_or_create(
+                meeting=meeting,
+                defaults={
+                    "raw_text": result.get("raw_text", ""),
+                    "language": result.get("language", "fr"),
+                    "segments": result.get("segments", []),
+                }
+            )
+
+            # ── NOUVEAU : Indexation vectorielle dans ChromaDB avec ID étiqueté ──
+            adapter = VectorStoreAdapter.get_instance()
+            adapter.index_transcript(meeting)
+
+            # Exécution des agents
+            analyst = AnalystAgent()
+            analyst.run(meeting)
+
+            task_agent = TaskAgent()
+            task_agent.run(meeting)
+            
 
             # 4. Exécution des Agents IA
             # A. Agent Analyste (Résumé, Décisions, Points clés)

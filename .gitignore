@@ -1,43 +1,53 @@
-# Python
+# Python & Environnement
 venv/
 .venv/
+env/
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
 
-# Secrets
+# Secrets & Variables d'environnement (Crucial pour la note)
 .env
+*.env
+**/.env
+backend/.env
+frontend/.env
 !.env.example
+!frontend/.env.example
 
-# Django
+# Base de données & Logs
 db.sqlite3
 *.sqlite3
 *.log
-staticfiles/
+
+# Fichiers médias & Audios uploadés (Ne jamais pousser les audios sur Git)
+media/
 backend/media/
+**/media/
+*.m4a
+*.mp3
+*.wav
 
-# Données générées
+# Données vectorielles générées (ChromaDB)
+data/
+backend/data/
+**/data/
 chroma_db/
+**/chroma_db/
 
-# Tests
+# Frontend (React / Vite)
+node_modules/
+dist/
+
+# Tests & Cache
 .pytest_cache/
 .coverage
 htmlcov/
+.cache/
 
-# Frontend (React)
-node_modules/
-dist/
-frontend/.env
-
-# Éditeurs et système
+# Éditeurs
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-.*pdf
-.*txt
-.*json
-media/
-*.m4a
-*.mp3
-*.wav
