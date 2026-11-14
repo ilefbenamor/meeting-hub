@@ -2,45 +2,51 @@ import base64
 import requests
 from email.mime.text import MIMEText
 from django.conf import settings
+from django.core.mail import send_mail
 
 
 class MeetingNotificationService:
     @staticmethod
     def _refresh_google_token(user):
-        """Si l'access_token a expiré, on utilise le refresh_token pour en avoir un nouveau"""
-        if not user.google_refresh_token:
+        """Rafraîchit l'access_token Google si nécessaire."""
+        if not user.google_refresh_token or not getattr(settings, 'GOOGLE_CLIENT_SECRET', None):
             return user.google_access_token
-
-        url = "https://oauth2.googleapis.com/token"
-        data = {
-            "client_id": settings.GOOGLE_CLIENT_ID,
-            "client_secret": settings.GOOGLE_CLIENT_SECRET,
-            "refresh_token": user.google_refresh_token,
-            "grant_type": "refresh_token"
-        }
-        res = requests.post(url, data=data)
-        if res.status_code == 200:
-            new_access_token = res.json().get("access_token")
-            user.google_access_token = new_access_token
-            user.save(update_fields=['google_access_token'])
-            return new_access_token
+        try:
+            url = "https://oauth2.googleapis.com/token"
+            data = {
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                "refresh_token": user.google_refresh_token,
+                "grant_type": "refresh_token"
+            }
+            res = requests.post(url, data=data)
+            if res.status_code == 200:
+                new_access_token = res.json().get("access_token")
+                user.google_access_token = new_access_token
+                user.save(update_fields=['google_access_token'])
+                return new_access_token
+        except Exception as e:
+            print(f"Erreur refresh token Google : {e}")
         return user.google_access_token
 
     @staticmethod
     def send_invitations(meeting):
-        """Envoie l'invitation avec la Gmail API (comme UniMind)"""
+        """
+        Envoie les invitations aux invités avec double sécurité :
+        1. Via l'API Gmail si l'utilisateur s'est connecté via Google.
+        2. Via le service standard Django (SMTP ou Console) en secours.
+        """
         user = meeting.organizer
-        if not user.google_access_token or not meeting.guest_emails:
+        if not meeting.guest_emails:
+            print("ℹ️ Aucun invité spécifié pour cette réunion.")
             return 0
-
-        # Vérifier/rafraîchir le token Google
-        token = MeetingNotificationService._refresh_google_token(user)
 
         organizer_name = f"{user.first_name} {user.last_name}".strip() or user.email
         date_str = meeting.scheduled_at.strftime('%d/%m/%Y à %H:%M') if meeting.scheduled_at else "Date à confirmer"
-
-        subject = f"Invitation : {meeting.title} (organisée par {organizer_name})"
-        meeting_url = f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')}/meeting/{meeting.id}"
+        
+        # Lien cliquable vers la salle de réunion sur la plateforme
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
+        meeting_url = f"{frontend_url}/meeting/{meeting.id}"
 
         subject = f"Invitation : {meeting.title} (organisée par {organizer_name})"
         body = (
@@ -57,27 +63,47 @@ class MeetingNotificationService:
         )
 
         sent_count = 0
-        for dest in meeting.guest_emails:
-            # 1. Construction du message MIME
-            mime_msg = MIMEText(body)
-            mime_msg['to'] = dest
-            mime_msg['from'] = user.email
-            mime_msg['subject'] = subject
 
-            # 2. Encodage base64 pour Google
-            raw = base64.urlsafe_b64encode(mime_msg.as_bytes()).decode()
+        # --- MÉTHODE 1 : Tentative via l'API Gmail (si token Google présent) ---
+        if getattr(user, 'google_access_token', None):
+            try:
+                token = MeetingNotificationService._refresh_google_token(user)
+                for dest in meeting.guest_emails:
+                    mime_msg = MIMEText(body)
+                    mime_msg['to'] = dest
+                    mime_msg['from'] = user.email
+                    mime_msg['subject'] = subject
 
-            # 3. Appel de l'API Gmail
-            url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
-            headers = {
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json"
-            }
-            res = requests.post(url, headers=headers, json={"raw": raw})
+                    raw = base64.urlsafe_b64encode(mime_msg.as_bytes()).decode()
+                    url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+                    headers = {
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/json"
+                    }
+                    res = requests.post(url, headers=headers, json={"raw": raw})
 
-            if res.status_code in [200, 202]:
-                sent_count += 1
-            else:
-                print(f"Erreur Gmail API pour {dest}: {res.text}")
+                    if res.status_code in [200, 202]:
+                        sent_count += 1
+                        print(f"✅ [Gmail API] Email envoyé à {dest}")
+                    else:
+                        print(f"❌ [Gmail API] Erreur pour {dest}: {res.text}")
+                
+                if sent_count > 0:
+                    return sent_count
+            except Exception as e:
+                print(f"⚠️ Échec Gmail API, bascule sur le mail standard : {e}")
 
-        return sent_count
+        # --- MÉTHODE 2 : Fallback Standard Django (SMTP ou Console) ---
+        try:
+            send_mail(
+                subject=subject,
+                message=body,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=meeting.guest_emails,
+                fail_silently=False,
+            )
+            print(f"✅ [Django Mail] Email envoyé à {meeting.guest_emails}")
+            return len(meeting.guest_emails)
+        except Exception as e:
+            print(f"❌ Erreur critique d'envoi d'email : {e}")
+            return 0
