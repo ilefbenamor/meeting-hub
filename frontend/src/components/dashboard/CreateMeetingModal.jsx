@@ -15,7 +15,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onCreated }) {
     setSubmitting(true);
     setError(null);
 
-    // Découpage des emails séparés par virgule
+    // Découpage propre des e-mails séparés par des virgules
     const guest_emails = guestsInput
       .split(',')
       .map(e => e.trim())
@@ -23,17 +23,24 @@ export default function CreateMeetingModal({ isOpen, onClose, onCreated }) {
 
     try {
       const payload = {
-        title,
-        scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
-        guest_emails,
+        title: title.trim(),
+        guest_emails: guest_emails,
       };
+
+      // N'ajoute la date que si elle a été remplie et convertit au format ISO
+      if (scheduledAt) {
+        payload.scheduled_at = new Date(scheduledAt).toISOString();
+      }
 
       const res = await api.post('meetings/', payload);
       onCreated(res.data);
       onClose();
     } catch (err) {
-      console.error(err);
-      setError("Erreur lors de la création de la réunion.");
+      console.error("Détail de l'erreur 400 :", err.response?.data);
+      const serverMsg = err.response?.data 
+        ? JSON.stringify(err.response.data) 
+        : err.message;
+      setError(`Erreur serveur : ${serverMsg}`);
     } finally {
       setSubmitting(false);
     }
@@ -50,7 +57,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onCreated }) {
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
-        {error && <div className="error-banner">{error}</div>}
+        {error && <div className="error-banner" style={{ wordBreak: 'break-all' }}>{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -66,7 +73,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onCreated }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Date et heure</label>
+            <label className="form-label">Date et heure (Optionnel)</label>
             <input
               type="datetime-local"
               className="form-input"

@@ -1,12 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext'; // <--- IMPORT DU CONTEXTE
 import '../styles/chat-rag.css';
 
 export default function ChatRAGPage({ meetings = [] }) {
+  const { user } = useAuth(); // <--- RÉCUPÉRATION DE L'UTILISATEUR CONNECTÉ
+  
+  // Prénom dynamique ou pseudo basé sur l'email
+  const userName = user?.first_name || user?.email?.split('@')[0] || 'Collaborateur';
+
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: "Bonjour Ilef ! Je suis le copilote de mémoire de Meeting Copilot. Posez-moi n'importe quelle question sur vos réunions passées : je vous répondrai en citant précisément les séances et les horodatages.",
+      content: `Bonjour ${userName} ! Je suis le copilote de mémoire de Meeting Copilot. Posez-moi n'importe quelle question sur vos réunions passées : je vous répondrai en citant précisément les séances et les horodatages.`,
       sources: []
     }
   ]);
@@ -15,7 +21,6 @@ export default function ChatRAGPage({ meetings = [] }) {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // Auto-scroll vers le dernier message
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -28,14 +33,12 @@ export default function ChatRAGPage({ meetings = [] }) {
     const query = (queryToSend || inputQuery).trim();
     if (!query || loading) return;
 
-    // 1. Ajout immédiat de la question utilisateur
     const userMsg = { role: 'user', content: query };
     setMessages(prev => [...prev, userMsg]);
     setInputQuery('');
     setLoading(true);
 
     try {
-      // 2. Appel à notre endpoint Django POST /api/ask/
       const payload = {
         query: query,
         meeting_id: selectedMeetingId || null
@@ -43,7 +46,6 @@ export default function ChatRAGPage({ meetings = [] }) {
 
       const res = await api.post('ask/', payload);
 
-      // 3. Ajout de la réponse de l'IA avec ses sources
       const aiMsg = {
         role: 'assistant',
         content: res.data.answer,
@@ -73,7 +75,6 @@ export default function ChatRAGPage({ meetings = [] }) {
 
   return (
     <main className="rag-chat-container">
-      {/* En-tête avec filtres de réunion */}
       <div className="rag-header">
         <div>
           <h2>💬 Mémoire RAG Multi-Réunions</h2>
@@ -97,7 +98,6 @@ export default function ChatRAGPage({ meetings = [] }) {
         </div>
       </div>
 
-      {/* Zone de conversation */}
       <div className="chat-window">
         {messages.map((msg, index) => (
           <div key={index} className={`message-row ${msg.role}`}>
@@ -109,7 +109,6 @@ export default function ChatRAGPage({ meetings = [] }) {
               </div>
               <div className="message-text">{msg.content}</div>
 
-              {/* Affichage des sources citées */}
               {msg.sources && msg.sources.length > 0 && (
                 <div className="sources-container">
                   <span className="sources-title">📌 Sources citées dans la base vectorielle :</span>
@@ -140,7 +139,6 @@ export default function ChatRAGPage({ meetings = [] }) {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggestions de questions rapides */}
       <div className="suggestion-chips">
         <button 
           className="chip-btn" 
@@ -162,7 +160,6 @@ export default function ChatRAGPage({ meetings = [] }) {
         </button>
       </div>
 
-      {/* Zone de saisie */}
       <div className="chat-input-bar">
         <textarea
           className="chat-textarea"
