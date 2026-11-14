@@ -1,32 +1,39 @@
 from rest_framework import serializers
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError as DjangoValidationError
-from .models import Meeting
+from .models import Meeting, Transcript
 from agents.serializers import ActionItemSerializer, QuestionSerializer
+
+
+class TranscriptSerializer(serializers.ModelSerializer):
+    """Expose la transcription et le texte horodaté."""
+    formatted_text = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Transcript
+        fields = ['id', 'raw_text', 'language', 'segments', 'formatted_text', 'created_at']
+        read_only_fields = ['id', 'created_at']
 
 
 class MeetingSerializer(serializers.ModelSerializer):
     organizer_email = serializers.EmailField(source='organizer.email', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
-    action_items = ActionItemSerializer(many=True, read_only=True) # <--- AJOUT
-    questions = QuestionSerializer(many=True, read_only=True) 
+    
+    # Rend le transcript optionnel à la création
+    transcript = TranscriptSerializer(read_only=True, required=False, allow_null=True) 
+    
+    action_items = ActionItemSerializer(many=True, read_only=True, required=False)
+    questions = QuestionSerializer(many=True, read_only=True, required=False)
 
     class Meta:
         model = Meeting
         fields = [
-            'id',
-            'title',
-            'scheduled_at',
-            'guest_emails',
-            'audio_file',
-            'status',
-            'status_display',
-            'organizer_email',
+            'id', 'title', 'scheduled_at', 'guest_emails',
+            'audio_file', 'status', 'status_display', 'organizer_email',
             'transcript', 
             'summary', 'key_points', 'decisions',
             'action_items', 'questions',
-            'created_at',
-            'updated_at',
+            'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'status', 'created_at', 'updated_at']
 
@@ -62,9 +69,7 @@ class MeetingAudioUploadSerializer(serializers.ModelSerializer):
     def validate_audio_file(self, value):
         if not value:
             raise serializers.ValidationError("Aucun fichier audio n'a été fourni.")
-        # Limite de taille paramétrable : 50 Mo par exemple
         max_size_mb = 50
         if value.size > max_size_mb * 1024 * 1024:
             raise serializers.ValidationError(f"Le fichier audio ne doit pas dépasser {max_size_mb} Mo.")
         return value
-
