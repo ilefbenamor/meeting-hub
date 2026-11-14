@@ -8,6 +8,7 @@ import MeetingsPage from './pages/MeetingsPage';
 import MeetingDetailPage from './pages/MeetingDetailPage';
 import MeetingRoomPage from './pages/MeetingRoomPage';
 import './styles/dashboard.css';
+import ChatRAGPage from './pages/ChatRAGPage';
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -96,15 +97,8 @@ export default function App() {
       )}
 
       {activeTab === 'rag' && (
-        <main className="dashboard-content">
-          <div className="workspace-hero">
-            <h2>💬 Chatbot RAG Multi-Réunions</h2>
-            <p style={{ color: '#94a3b8', marginTop: 10 }}>
-              C'est ici que vivra l'agent de recherche pour poser des questions sur toutes vos réunions.
-            </p>
-          </div>
-        </main>
-      )}
+    <ChatRAGPage meetings={meetings} />
+  )}
     </div>
   );
 }
