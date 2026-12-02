@@ -66,59 +66,83 @@
 
 Meeting Copilot follows a decoupled **Client–Server (SPA + REST API)** architecture with a strict separation of concerns.
 
-```text
-                ┌─────────────────────────────────┐
-                │      React (Vite) SPA Client     │
-                └────────────────┬────────────────┘
-                                 │  REST (JSON) + JWT
-                                 ▼
-                ┌─────────────────────────────────┐
-                │   Django REST Framework (DRF)    │
-                │   Auth · Meetings · Actions · Ask │
-                └───────┬─────────┬─────────┬─────┘
-                        │         │         │
-          ┌─────────────┘         │         └─────────────┐
-          ▼                       ▼                       ▼
- ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
- │ PostgreSQL (ORM) │   │  Whisper (Audio) │   │ ChromaDB (Vector)│
- │ users, meetings, │   │  local / Groq    │   │ transcript chunks│
- │ actions, results │   └──────────────────┘   └──────────────────┘
- └──────────────────┘
-          │
-          ▼
- ┌──────────────────────────────────────────┐
- │  External services: Google OAuth2,       │
- │  Gmail API, Groq (LLaMA 3.3), Gemini,    │
- │  Jitsi Meet                              │
- └──────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    Client["🖥️ <b>React (Vite) SPA</b><br/>Client"]
+    API["⚙️ <b>Django REST Framework</b><br/>Auth · Meetings · Actions · Ask"]
+    PG[("🐘 <b>PostgreSQL</b><br/>users, meetings, actions, results")]
+    STT["🎙️ <b>Whisper</b><br/>Local / Groq"]
+    VDB[("🧠 <b>ChromaDB</b><br/>transcript embeddings")]
+    EXT["☁️ <b>External services</b><br/>Google OAuth2 · Gmail API<br/>Groq · Gemini · Jitsi Meet"]
+
+    Client -- "REST (JSON) + JWT" --> API
+    API --> PG
+    API --> STT
+    API --> VDB
+    API --> EXT
+
+    classDef client fill:#61DAFB,stroke:#0b7285,color:#000
+    classDef api fill:#092E20,stroke:#44B78B,color:#fff
+    classDef data fill:#4169E1,stroke:#1e3a8a,color:#fff
+    classDef ai fill:#FF6F00,stroke:#b45309,color:#fff
+    classDef ext fill:#6b7280,stroke:#374151,color:#fff
+
+    class Client client
+    class API api
+    class PG data
+    class STT,VDB ai
+    class EXT ext
 ```
 
 ---
 
 ## 🔄 Processing Pipeline
 
-```text
- Upload audio ──► Transcriber (Whisper) ──► Timestamped transcript
-                                                    │
-                                          [Django Signal: Observer]
-                                                    │
-                                                    ▼
-                                      Supervisor (Mediator)
-                                      ┌─────────┴─────────┐
-                                      ▼                   ▼
-                               Analyst Agent         Task Agent
-                          (summary, decisions)   (actions, questions)
-                                      │                   │
-                                      └─────────┬─────────┘
-                                                ▼
-                                   PostgreSQL (structured data)
-                                                +
-                                   ChromaDB (embeddings for RAG)
-                                                │
-                                                ▼
-                         Human validation (Draft → Validated) + RAG chatbot
+```mermaid
+flowchart TB
+    A["📤 Upload audio"] --> B["🎙️ Transcriber<br/>(Whisper)"]
+    B --> C["📝 Timestamped transcript"]
+    C --> D{{"🔔 Django Signal<br/>(Observer)"}}
+    D --> E["🎛️ Supervisor<br/>(Mediator)"]
+    E --> F["🧠 Analyst Agent<br/>summary · key points · decisions"]
+    E --> G["✅ Task Agent<br/>actions · assignees · open questions"]
+    F --> H[("🐘 PostgreSQL<br/>structured data")]
+    G --> H
+    F --> I[("🧠 ChromaDB<br/>embeddings for RAG")]
+    G --> I
+    H --> J["🧑‍⚖️ Human validation<br/>Draft → Validated"]
+    I --> K["💬 RAG Chatbot<br/>answers with cited sources"]
+
+    classDef step fill:#eef2ff,stroke:#6366f1,color:#111
+    classDef agent fill:#fff7ed,stroke:#FF6F00,color:#111
+    classDef store fill:#4169E1,stroke:#1e3a8a,color:#fff
+    classDef out fill:#ecfdf5,stroke:#10b981,color:#111
+
+    class A,B,C,D,E step
+    class F,G agent
+    class H,I store
+    class J,K out
 ```
 
+### RAG Query Flow
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant FE as React SPA
+    participant API as Django REST API
+    participant VS as VectorStoreAdapter (ChromaDB)
+    participant LLM as LLMStrategy (LLaMA 3.3 / Gemini)
+
+    U->>FE: Ask a question
+    FE->>API: POST /api/ask/ (JWT)
+    API->>VS: Semantic search (top-k chunks)
+    VS-->>API: Chunks + meeting & timestamp metadata
+    API->>LLM: Prompt = question + retrieved context
+    LLM-->>API: Grounded answer
+    API-->>FE: Answer + sources (meeting, timestamp)
+    FE-->>U: Display answer with citations
+```
 ---
 
 ## 🧩 Design Patterns (GoF)
@@ -141,7 +165,7 @@ The backend implements **5 Gang of Four design patterns**:
 |---|---|
 | **Backend** | Python, Django 6, Django REST Framework, SimpleJWT, django-cors-headers |
 | **Database** | PostgreSQL (relational), ChromaDB (vector) |
-| **AI & NLP** | LangChain, Faster-Whisper / OpenAI Whisper, Groq API (LLaMA 3.3), Gemini, `all-MiniLM-L6-v2` embeddings |
+| **AI & NLP** | LangChain, Faster-Whisper / OpenAI Whisper, Groq API , Gemini, `all-MiniLM-L6-v2` embeddings |
 | **Frontend** | React (Vite), Axios, modular CSS (glassmorphism UI) |
 | **Integrations** | Google Identity Services, Gmail REST API, Jitsi Meet |
 
@@ -179,13 +203,13 @@ meeting-copilot/
 - Node.js 18+
 - PostgreSQL 14+
 - A Google Cloud project with OAuth2 credentials (Gmail API enabled)
-- A [Groq](https://console.groq.com/) API key
+- A [Groq](https://console.groq.com/) and google API key
 - `ffmpeg` installed (required for audio processing)
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/meeting-copilot.git
+git clone https://github.com/ilefbenamor/meeting-copilot.git
 cd meeting-copilot
 ```
 
@@ -302,17 +326,7 @@ Authorization: Bearer <token>
 
 ---
 
-## 🗺️ Roadmap
 
-- [ ] Docker & Docker Compose for one-command setup
-- [ ] CI/CD pipeline (GitHub Actions: lint, tests, build)
-- [ ] Asynchronous processing with Celery + Redis
-- [ ] Speaker diarization
-- [ ] Calendar integration (Google Calendar)
-- [ ] Export of summaries and action items (PDF / Notion)
-- [ ] Multilingual transcription and analysis
-
----
 
 ## 👩‍💻 Author
 
@@ -322,6 +336,3 @@ Authorization: Bearer <token>
 
 ---
 
-## 📄 License
-
-Academic project developed at **ISET Sousse** for the *Advanced MVC & Generative AI Software Engineering* module.
